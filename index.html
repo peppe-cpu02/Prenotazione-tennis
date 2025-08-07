@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Prenotazione Campo Tennis</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: auto;
+      padding: 20px;
+    }
+    h1 {
+      color: green;
+      text-align: center;
+    }
+    label, select, input {
+      display: block;
+      margin: 10px 0;
+    }
+    .orari {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .orario {
+      padding: 10px;
+      background: #eee;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .orario.prenotato {
+      background: #ffcccc;
+      cursor: not-allowed;
+    }
+    .success {
+      color: green;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Campo Tennis - Prenotazioni</h1>
+
+<label for="data">Scegli una data:</label>
+<input type="date" id="data" min="" />
+
+<div id="orari" class="orari"></div>
+
+<h2>Prenota</h2>
+<form id="formPrenota">
+  <label for="nome">Nome:</label>
+  <input type="text" id="nome" required>
+
+  <label for="email">Email:</label>
+  <input type="email" id="email" required>
+
+  <input type="hidden" id="orarioSelezionato">
+  <button type="submit">Prenota</button>
+</form>
+
+<h2>Disdici Prenotazione</h2>
+<form id="formDisdici">
+  <label for="emailDisdici">Email:</label>
+  <input type="email" id="emailDisdici" required>
+
+  <label for="orarioDisdici">Orario (es. 10:00):</label>
+  <input type="text" id="orarioDisdici" required>
+
+  <label for="dataDisdici">Data:</label>
+  <input type="date" id="dataDisdici" required>
+
+  <button type="submit">Disdici</button>
+</form>
+
+<div id="messaggio"></div>
+
+<script>
+  const orariDisponibili = [
+    "08:00", "09:00", "10:00", "11:00", "12:00",
+    "13:00", "14:00", "15:00", "16:00", "17:00",
+    "18:00", "19:00", "20:00"
+  ];
+
+  // Simuliamo un database in memoria
+  const prenotazioni = {};
+
+  // Imposta la data odierna come minimo e valore predefinito
+  const oggi = new Date().toISOString().split("T")[0];
+  document.getElementById("data").min = oggi;
+  document.getElementById("data").value = oggi;
+
+  mostraOrari(oggi);
+
+  document.getElementById("data").addEventListener("change", (e) => {
+    mostraOrari(e.target.value);
+  });
+
+  function mostraOrari(data) {
+    const contenitore = document.getElementById("orari");
+    contenitore.innerHTML = "";
+    const giorno = prenotazioni[data] || {};
+
+    orariDisponibili.forEach(orario => {
+      const div = document.createElement("div");
+      div.textContent = orario;
+      div.classList.add("orario");
+
+      if (giorno[orario]) {
+        div.classList.add("prenotato");
+        div.title = `Prenotato da ${giorno[orario].nome}`;
+      } else {
+        div.addEventListener("click", () => {
+          document.getElementById("orarioSelezionato").value = orario;
+          alert(`Hai selezionato l'orario: ${orario}`);
+        });
+      }
+
+      contenitore.appendChild(div);
+    });
+  }
+
+  document.getElementById("formPrenota").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("nome").value;
+    const email = document.getElementById("email").value;
+    const data = document.getElementById("data").value;
+    const orario = document.getElementById("orarioSelezionato").value;
+
+    if (!orario) {
+      mostraMessaggio("Seleziona prima un orario!", true);
+      return;
+    }
+
+    prenotazioni[data] = prenotazioni[data] || {};
+
+    if (prenotazioni[data][orario]) {
+      mostraMessaggio("Orario già prenotato!", true);
+    } else {
+      prenotazioni[data][orario] = { nome, email };
+      mostraMessaggio("Prenotazione effettuata con successo!");
+      mostraOrari(data);
+      e.target.reset();
+    }
+  });
+
+  document.getElementById("formDisdici").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = document.getElementById("emailDisdici").value;
+    const orario = document.getElementById("orarioDisdici").value;
+    const data = document.getElementById("dataDisdici").value;
+
+    if (prenotazioni[data] && prenotazioni[data][orario] && prenotazioni[data][orario].email === email) {
+      delete prenotazioni[data][orario];
+      mostraMessaggio("Prenotazione annullata.");
+      if (document.getElementById("data").value === data) {
+        mostraOrari(data);
+      }
+    } else {
+      mostraMessaggio("Nessuna prenotazione trovata con questi dati.", true);
+    }
+  });
+
+  function mostraMessaggio(testo, errore = false) {
+    const msg = document.getElementById("messaggio");
+    msg.textContent = testo;
+    msg.className = errore ? "error" : "success";
+    setTimeout(() => msg.textContent = "", 5000);
+  }
+</script>
+
+</body>
+</html>
